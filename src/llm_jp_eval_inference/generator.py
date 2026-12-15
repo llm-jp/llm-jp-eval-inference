@@ -37,6 +37,14 @@ def _messages_for_chat_template(messages: list[dict[str, Any]]) -> list[dict[str
     return converted
 
 
+def _first_turn_messages(sample: dict[str, Any]) -> list[dict[str, Any]]:
+    # Later turns of a multi-turn sample are sent after the model has answered, so only the first one is a prompt
+    turn_starts = sample.get("turn_starts")
+    if turn_starts and len(turn_starts) > 1:
+        return sample["messages"][: turn_starts[1]]
+    return sample["messages"]
+
+
 class GeneratorBase(Generic[InferenceConfigT]):
     def __init__(self, cfg: InferenceConfigT, generator_type: str, generator_module):
         self.cfg = cfg
@@ -141,12 +149,8 @@ class GeneratorBase(Generic[InferenceConfigT]):
 
             if use_chat_template:
                 prompt_tokens = [
-                    self.tokenizer.apply_chat_template(
-                        _messages_for_chat_template(sample["messages"]),
-                        tools=sample.get("tools") or target_data.get("tools"),
-                        add_generation_prompt=True,
-                        return_dict=False,
-                        **self.cfg.tokenize_kwargs,
+                    self.apply_chat_template(
+                        _first_turn_messages(sample), sample.get("tools") or target_data.get("tools")
                     )
                     for sample in samples
                 ]
@@ -167,6 +171,16 @@ class GeneratorBase(Generic[InferenceConfigT]):
                 prompt_lengths,
             )
         return tokenized_dataset
+
+    def apply_chat_template(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> list[int]:
+        """Tokenize a conversation with the chat template, ready for the next assistant message."""
+        return self.tokenizer.apply_chat_template(
+            _messages_for_chat_template(messages),
+            tools=tools,
+            add_generation_prompt=True,
+            return_dict=False,
+            **self.cfg.tokenize_kwargs,
+        )
 
     def _warn_if_tools_dropped(self, target_dataset: str, target_data: Dict[str, Any], prompt_token_ids: list[int]):
         # Chat templates without tool support silently drop `tools`

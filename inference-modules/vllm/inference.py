@@ -25,7 +25,8 @@ from vllm.tokenizers.hf import get_cached_tokenizer
 from vllm.tool_parsers import ToolParserManager
 
 from llm_jp_eval.cli import setup_cli
-from llm_jp_eval.schemas import DatasetProfile
+from llm_jp_eval.multi_turn import ChatRequest, ChatResponse, run_multi_turn
+from llm_jp_eval.schemas import DatasetProfile, InferenceInputData, InferenceResultData
 from llm_jp_eval_inference.generator import GeneratorBase
 
 # llm-jp-vllm has no vLLM plugin entry point, so importing it is what makes "llmjp4" selectable by parser name alone
@@ -144,7 +145,11 @@ class VLLMGenerator(GeneratorBase[InferenceConfig]):
     ) -> Dict[str, Any]:
         sampling_params = vllm.sampling_params.SamplingParams(**self.cfg.generation_config.model_dump())
         if self.parser_adapter is not None:
-            self.parser_adapter.adjust_sampling_params(sampling_params, target_data.get("tools"))
+            # Datasets such as BFCL give tools per sample, which the adjustment must also see
+            tools = target_data.get("tools") or next(
+                (sample["tools"] for sample in target_data["samples"] if sample.get("tools")), None
+            )
+            self.parser_adapter.adjust_sampling_params(sampling_params, tools)
 
         if self.cfg.generation_config.max_tokens is None:
             # Add reasoning_content_length for models with reasoning_parser
@@ -157,6 +162,9 @@ class VLLMGenerator(GeneratorBase[InferenceConfig]):
             else:
                 sampling_params.max_tokens = max_output_len
             logger.info(f"Setting max_tokens to {sampling_params.max_tokens}")
+
+        if any(sample.get("turn_starts") for sample in target_data["samples"]):
+            return self._generate_multi_turn(target_data, sampling_params)
 
         with torch.inference_mode():
             results = copy.deepcopy(target_data)
@@ -173,6 +181,48 @@ class VLLMGenerator(GeneratorBase[InferenceConfig]):
                 )
                 sample.update(parsed.to_result_fields(self.reasoning_parser is not None, bool(tools)))
         return results
+
+    def _generate_multi_turn(
+        self, target_data: Dict[str, Any], sampling_params: vllm.sampling_params.SamplingParams
+    ) -> Dict[str, Any]:
+        input_data = InferenceInputData.model_validate(target_data)
+        samples = run_multi_turn(input_data, lambda requests: self._generate_step(requests, sampling_params))
+        return InferenceResultData(**input_data.model_dump(exclude={"samples"}), samples=samples).model_dump(
+            mode="json"
+        )
+
+    def _generate_step(
+        self, requests: list[ChatRequest], sampling_params: vllm.sampling_params.SamplingParams
+    ) -> list[ChatResponse]:
+        # The history grows every step, so a conversation can outgrow the context in the middle of a sample
+        max_model_len = self.model.llm_engine.model_config.max_model_len
+        prompts = [self.apply_chat_template(request.messages, request.tools) for request in requests]
+        fits = [len(prompt) + (sampling_params.max_tokens or 1) <= max_model_len for prompt in prompts]
+        fitting_prompts = [{"prompt_token_ids": prompt} for prompt, fit in zip(prompts, fits, strict=True) if fit]
+        with torch.inference_mode():
+            outputs = iter(
+                self.model.generate(sampling_params=sampling_params, prompts=fitting_prompts) if fitting_prompts else []
+            )
+        # tokenize_dataset rejects tool datasets without a tool parser, so the adapter is always built here
+        assert self.parser_adapter is not None
+        responses = []
+        for request, prompt, fit in zip(requests, prompts, fits, strict=True):
+            if not fit:
+                error = (
+                    f"prompt of {len(prompt)} tokens leaves no room for the output within max_model_len {max_model_len}"
+                )
+                responses.append(ChatResponse(content="", reasoning_content=None, tool_calls=[], error=error))
+                continue
+            output = next(outputs).outputs[0]
+            parsed = self.parser_adapter.parse(output.text, list(output.token_ids), request.tools)
+            responses.append(
+                ChatResponse(
+                    content=parsed.content,
+                    reasoning_content=parsed.reasoning_content,
+                    tool_calls=parsed.tool_calls or [],
+                )
+            )
+        return responses
 
 
 if __name__ == "__main__":
