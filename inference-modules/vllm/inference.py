@@ -124,10 +124,12 @@ class VLLMGenerator(GeneratorBase[InferenceConfig]):
                 self.cfg.model.max_model_len = None
         self.model: vllm.LLM = vllm.LLM(**self.cfg.model.model_dump(exclude={"tool_call_parser", "tool_parser_plugin"}))
         # Inject the external tokenizer into vLLM's renderer (replaces deprecated set_tokenizer)
-        self.model.llm_engine.renderer.tokenizer = get_cached_tokenizer(self.tokenizer)
+        cached_tokenizer = get_cached_tokenizer(self.tokenizer)
+        self.model.llm_engine.renderer.tokenizer = cached_tokenizer
         if self.reasoning_parser is not None or tool_call_parser is not None:
+            # A parser is made for each sample and reads the vocabulary, which only the cached tokenizer keeps
             self.parser_adapter = ParserAdapter(
-                self.tokenizer,
+                cached_tokenizer,
                 self.reasoning_parser,
                 tool_call_parser,
                 # Same check as the OpenAI-compatible server
