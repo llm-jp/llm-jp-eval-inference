@@ -43,6 +43,8 @@ override-dependencies = [
 llm-jp-eval-inference = { path = "../../", editable = true }
 # PyPI の vLLM 0.32 / torch 2.13 は CUDA 13 向けでドライバ 580+ が必要なため、ドライバ 535+ で動く CUDA 12.9 版を使う。
 vllm = { url = "https://github.com/vllm-project/vllm/releases/download/v0.32.0/vllm-0.32.0+cu129-cp38-abi3-manylinux_2_28_x86_64.whl" }
+# vLLM 0.32 に対応した修正（#9）は PyPI 未公開で、その後の main は vLLM 0.33 以上を要求するため、修正のコミットを指定する。
+llm-jp-vllm = { git = "https://github.com/llm-jp/llm-jp-vllm", rev = "6a7a1b8e0b9dabfc492b7bb95ec94d1d0888dd75" }
 torch = { index = "pytorch-cu129" }
 torchvision = { index = "pytorch-cu129" }
 torchaudio = { index = "pytorch-cu129" }

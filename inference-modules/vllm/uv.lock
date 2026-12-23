@@ -1470,7 +1470,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "llm-jp-eval-inference", editable = "../../" },
-    { name = "llm-jp-vllm", marker = "python_full_version >= '3.12'", specifier = ">=0.1.1" },
+    { name = "llm-jp-vllm", marker = "python_full_version >= '3.12'", git = "https://github.com/llm-jp/llm-jp-vllm?rev=6a7a1b8e0b9dabfc492b7bb95ec94d1d0888dd75" },
     { name = "torch", specifier = "==2.13.0", index = "https://download.pytorch.org/whl/cu129" },
     { name = "torchaudio", specifier = "==2.11.0", index = "https://download.pytorch.org/whl/cu129" },
     { name = "torchcodec", specifier = "==0.16.0", index = "https://download.pytorch.org/whl/cu129" },
@@ -1864,16 +1864,12 @@ dev = [
 
 [[package]]
 name = "llm-jp-vllm"
-version = "0.1.1"
-source = { registry = "https://pypi.org/simple" }
+version = "0.0.0a0"
+source = { git = "https://github.com/llm-jp/llm-jp-vllm?rev=6a7a1b8e0b9dabfc492b7bb95ec94d1d0888dd75#6a7a1b8e0b9dabfc492b7bb95ec94d1d0888dd75" }
 dependencies = [
     { name = "torch" },
     { name = "transformers" },
     { name = "vllm" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/c7/e6/a50634332f3dd5c9d5745979dfe2af3ca0cffe306b6d44adf513ef215d87/llm_jp_vllm-0.1.1.tar.gz", hash = "sha256:d45544586f38498227cc611673ca93f223df5b65173cbc0ce58dbbf018a1fafb", size = 13108, upload-time = "2026-09-28T07:06:59.644Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a2/e6/5992ad0f160ab13ac988e582a8a38e5a2adb18d94817169bb8570a1bfb55/llm_jp_vllm-0.1.1-py3-none-any.whl", hash = "sha256:5091257b495fe5470f2a3a1c5515aa4ca7838932505d67b14629d14de412900e", size = 14606, upload-time = "2026-09-28T07:06:58.494Z" },
 ]
 
 [[package]]

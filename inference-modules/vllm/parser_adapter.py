@@ -11,9 +11,9 @@ import vllm.sampling_params
 
 from output_parsing import ParsedOutput, to_parsed_output
 from transformers import PreTrainedTokenizerBase
-from vllm.entrypoints.chat_utils import make_tool_call_id
 from vllm.entrypoints.openai.chat_completion.protocol import ChatCompletionRequest
 from vllm.parser import Parser, ParserManager
+from vllm.renderers.chat_utils import make_tool_call_id
 
 
 def _request(tools: list[dict[str, Any]] | None) -> ChatCompletionRequest:
