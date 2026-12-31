@@ -24,7 +24,7 @@ please edit and use `config_sample.yaml`.
 
 | Setting | Description |
 | --- | --- |
-| `apply_chat_template` | `true` uses the chat template of the tokenizer. Required for datasets with messages input such as JMultiWOZ-TC |
+| `apply_chat_template` | `true` uses the chat template of the tokenizer. Required for datasets with messages input such as JMultiWOZ-TC and BFCL |
 | `tokenize_kwargs` | Extra arguments for the tokenizer. With a chat template they are also passed as template variables (e.g. `enable_thinking`) |
 | `model.reasoning_parser` | vLLM reasoning parser name (e.g. `qwen3`). The reasoning part is saved separately as `reasoning_content` |
 | `model.reasoning_parser_plugin` | Module name or path to a Python file that registers a custom reasoning parser (e.g. `llm_jp_vllm.llmjp4`) |
@@ -51,6 +51,16 @@ model:
   model: Qwen/Qwen3.5-2B
   reasoning_parser: qwen3
   tool_call_parser: qwen3_coder
+```
+
+### BFCL (multi-turn)
+
+Multi-turn samples are generated step by step, executing the tool calls of the model and returning the results. A step ends only when all samples are generated, so one long generation holds up the others.
+With `reasoning_parser` the output length has no limit, so set one with `generation_config.max_tokens` or `reasoning_content_length`.
+
+```yaml
+generation_config:
+  max_tokens: 4096
 ```
 
 ## running inference

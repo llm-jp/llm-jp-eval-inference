@@ -80,3 +80,13 @@ def test_tokenize_chat_dataset_requires_chat_template_and_tool_parser():
         _Generator(apply_chat_template=False, supports_tools=True).tokenize_dataset({"chat": _chat_dataset()})
     with pytest.raises(ValueError, match="tool_call_parser"):
         _Generator(apply_chat_template=True).tokenize_dataset({"chat": _chat_dataset()})
+
+
+def test_tokenize_multi_turn_dataset_with_first_turn_only():
+    generator = _Generator(apply_chat_template=True, supports_tools=True)
+    first, second = {"role": "user", "content": "札幌のホテルを探して"}, {"role": "user", "content": "では予約して"}
+    dataset = {"tools": TOOLS, "samples": [{"prompt": None, "messages": [first, second], "turn_starts": [0, 1]}]}
+
+    tokenized = generator.tokenize_dataset({"multi_turn": dataset})["multi_turn"]
+
+    assert tokenized[1] == [generator.apply_chat_template([first], TOOLS)]

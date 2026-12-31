@@ -24,7 +24,7 @@ vLLM と torch は CUDA 12.9 版を使うため、NVIDIA ドライバ 535 以降
 
 | 設定 | 内容 |
 | --- | --- |
-| `apply_chat_template` | `true` で tokenizer の chat template を使う。messages 入力のデータセット（JMultiWOZ-TC など）では必須 |
+| `apply_chat_template` | `true` で tokenizer の chat template を使う。messages 入力のデータセット（JMultiWOZ-TC、BFCL など）では必須 |
 | `tokenize_kwargs` | tokenizer に渡す追加引数。chat template を使うときは template 変数としても渡る（例: `enable_thinking`） |
 | `model.reasoning_parser` | vLLM の reasoning parser 名（例: `qwen3`）。指定すると思考部分を `reasoning_content` に分けて保存する |
 | `model.reasoning_parser_plugin` | 独自の reasoning parser を登録するモジュール名または Python ファイルのパス（例: `llm_jp_vllm.llmjp4`） |
@@ -51,6 +51,16 @@ model:
   model: Qwen/Qwen3.5-2B
   reasoning_parser: qwen3
   tool_call_parser: qwen3_coder
+```
+
+### BFCL（Multi-Turn）
+
+Multi-Turn のサンプルは、モデルの tool call を実行して結果を返しながら 1 ステップずつ生成します。各ステップは全サンプルの生成が終わるまで次へ進まないため、1 件の長い生成が全体を待たせます。
+`reasoning_parser` を指定すると生成長の上限がなくなるので、`generation_config.max_tokens` か `reasoning_content_length` で上限を決めてください。
+
+```yaml
+generation_config:
+  max_tokens: 4096
 ```
 
 ## 推論の実行

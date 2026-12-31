@@ -12,7 +12,7 @@ model:
   model: llm-jp/llm-jp-3-3.7b-instruct
   # reasoning_parser: qwen3
   # reasoning_parser_plugin: null
-  # Required for datasets with tools, e.g. JMultiWOZ-TC. Use the parser the model card specifies (see README)
+  # Required for datasets with tools, e.g. JMultiWOZ-TC and BFCL. Use the parser the model card specifies (see README)
   # tool_call_parser: null
   # tool_parser_plugin: null
 
