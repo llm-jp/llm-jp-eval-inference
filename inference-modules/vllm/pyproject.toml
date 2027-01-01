@@ -37,6 +37,8 @@ override-dependencies = [
     # 範囲は vLLM 0.32 の要求に合わせる（override は依存側の範囲も置き換えるため）。
     "transformers>=5.16.1,<5.20",
     "huggingface-hub>=1.31.0",
+    # bfcl-eval は filelock 3.20.0 に固定しているが、vLLM 0.32 は 3.20.3 以上を要求する（llm-jp-eval #267 と同じ範囲にする）。
+    "filelock>=4.3.0",
 ]
 
 [tool.uv.sources]
